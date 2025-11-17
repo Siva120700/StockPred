@@ -1,0 +1,27 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Stock {
+  id      Int          @id @default(autoincrement())
+  symbol  String       @unique
+  name    String
+  sector  String
+  prices  StockPrice[]
+}
+
+model StockPrice {
+  id       Int      @id @default(autoincrement())
+  date     DateTime
+  open     Float
+  high     Float
+  low      Float
+  close    Float
+  stockId  Int
+  stock    Stock    @relation(fields: [stockId], references: [id])
+}

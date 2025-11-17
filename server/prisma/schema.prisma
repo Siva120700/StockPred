@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Stock {
+  id        Int           @id @default(autoincrement())
+  symbol    String        @unique
+  name      String
+  sector    String
+  prices    StockPrice[]
+  trades    Trade[]
+  positions Position[]
+  pnlEntries PnlEntry[]   // <-- ✅ Add this line
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+
+model StockPrice {
+  id        Int       @id @default(autoincrement())
+  stock     Stock     @relation(fields: [stockId], references: [id])
+  stockId   Int
+  date      DateTime
+  open      Float
+  high      Float
+  low       Float
+  close     Float
+
+  @@unique([stockId, date])
+  @@index([stockId, date])
+}
+
+enum TradeSide {
+  BUY
+  SELL
+}
+
+model Trade {
+  id            Int       @id @default(autoincrement())
+  stock         Stock     @relation(fields: [stockId], references: [id])
+  stockId       Int
+  side          TradeSide
+  quantity      Int
+  price         Float
+  remainingQty  Int
+  executedAt    DateTime  @default(now())
+
+  pnlEntries    PnlEntry[]
+  @@index([stockId, executedAt])
+}
+
+model Position {
+  id           Int       @id @default(autoincrement())
+  stock        Stock     @relation(fields: [stockId], references: [id])
+  stockId      Int
+  quantity     Int
+  avgPrice     Float
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([stockId])
+}
+
+model PnlEntry {
+  id          Int       @id @default(autoincrement())
+  trade       Trade?    @relation(fields: [tradeId], references: [id])
+  tradeId     Int?
+  stock       Stock     @relation(fields: [stockId], references: [id])
+  stockId     Int
+  quantity    Int
+  entryPrice  Float
+  exitPrice   Float
+  realizedPnl Float
+  fees        Float?
+  date        DateTime  @default(now())
+
+  @@index([stockId, date])
+}
